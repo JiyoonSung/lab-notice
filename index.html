@@ -201,6 +201,11 @@
         'https://docs.google.com/spreadsheets/d/e/2PACX-1vR2gkzKPsh3Y23lKsvy3YCNvVd2W3c-jy4mZYbtPSRG1W-NseCmwo1rSWFixUE1yi-Zx77mLzFlvx69/pub?gid=652944038&single=true&output=csv',
         'https://docs.google.com/spreadsheets/d/e/2PACX-1vR2gkzKPsh3Y23lKsvy3YCNvVd2W3c-jy4mZYbtPSRG1W-NseCmwo1rSWFixUE1yi-Zx77mLzFlvx69/pub?gid=783198874&single=true&output=csv'
       ];
+      // 2027년 시트로 바꾸기 직전의 12월 JC 일정 (Google Sheets 버전 427)
+      const JC_DECEMBER_2026 = new Map([
+        ['2026-12-11', 'Hesam'],
+        ['2026-12-18', '성지윤']
+      ]);
       const SATURDAY_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ3vqgzkwF2RIbXxIQGJ-OuMBc02OMBAVdmKPBgNH1CDgywCitRU0sxe6oi1yxoXlVjn1ArHvfRO3DZ/pub?gid=1581398552&single=true&output=csv';
       const TRAVEL_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSqSi1Gzd1cC9z7Qlxt0kF4VuUqEw0ySdIfyJoPMpijp7LVD3QcdoMsTGTuDCWTRLecHNn6qWcpksKc/pub?gid=0&single=true&output=csv';
       const FETCH_TIMEOUT_MS = 5000;
@@ -425,8 +430,16 @@
         }
       }
 
+      function addJC(date, presenter){
+        if (!date || !presenter || HOLIDAY_DATES_2026_H2.has(date)) return;
+        if (!eventsByDate.has(date)) eventsByDate.set(date, []);
+        eventsByDate.get(date).push({ time: '10:00', title: `JC ${presenter}`, kind: 'jc' });
+      }
+
       async function loadJC(){
         try{
+          for (const [date, presenter] of JC_DECEMBER_2026) addJC(date, presenter);
+
           // 여러 시트의 데이터를 순차적으로 로드
           for (const url of JC_CSV_URLS) {
             try {
@@ -449,14 +462,8 @@
                 const participant1 = iParticipant1 >= 0 ? (row[iParticipant1] || '').trim() : '';
                 const participant2 = iParticipant2 >= 0 ? (row[iParticipant2] || '').trim() : '';
                 const participants = [participant1, participant2].filter(Boolean);
-                if (!normDate || HOLIDAY_DATES_2026_H2.has(normDate)) continue;
-                if (!name && participants.length === 0) continue;
-                if (!eventsByDate.has(normDate)) eventsByDate.set(normDate, []);
-                eventsByDate.get(normDate).push({
-                  time: '10:00',
-                  title: `JC ${name || participants.join(' · ')}`,
-                  kind: 'jc'
-                });
+                if (JC_DECEMBER_2026.has(normDate)) continue;
+                addJC(normDate, name || participants.join(' · '));
               }
             } catch (e) {
               console.warn(`JC 시트 로드 실패 (${url}):`, e);
